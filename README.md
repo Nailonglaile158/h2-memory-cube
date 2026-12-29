@@ -1,77 +1,75 @@
 # H2 Memory Cube · 记忆魔方
 
-**0.1.0 · 实验版 · MIT · Python 3.9+ · 仅标准库**
+**New chat. Same thread.** · **换个窗口，接着聊。**
 
-一段对话里可能有好几件事。要继续做图册时，能否先省下寄物柜的记录，等被问到寄物柜时再准确找回？这个小实验用八段虚构的中文对话检验两件事。
+[中文说明](README.zh-CN.md) · [Download v0.2.0](https://github.com/Nailonglaile158/h2-memory-cube/raw/main/dist/h2-memory-cube-0.2.0.zip) · [SHA-256](https://github.com/Nailonglaile158/h2-memory-cube/blob/main/dist/h2-memory-cube-0.2.0.zip.sha256) · [MIT](LICENSE)
 
-* 同一读者连续工作时，每轮只接收还没见过的相关记录。
-* 换读者时，先核对完整文本快照，再按当前问题选取原文。新读者不会继承旧读者的已读标记。
+A local memory plugin for Codex. Save the decisions you choose, revisit the exact wording, and bring just your working preferences into a new chat if you want.
 
-本仓库提供离线研究代码、合成示例和测试。它不连接任何聊天账号，不改写宿主历史，也不提供自动执行能力。当前只接受明确标有《事项》的小型文本记录。
+> “Send the notice tonight.”<br>
+> “Wait. Don’t send it until I confirm.”
 
-## 一分钟复现
+A thousand records later, which instruction should a new chat see? Memory Cube keeps both versions and puts the pending decision first. An assistant can look up the original line before taking the next step.
 
-在仓库根目录运行，无需安装依赖或设置密钥。
+## Try the 1,006-record demo
+
+Download the ZIP, extract it, and open a terminal in the folder containing this README. Python 3.9+ on macOS or Linux is enough for the demo. No account, API key, model, or extra Python packages are needed.
 
 ```sh
-python3 -B -m unittest -v
-python3 -B experiment.py
+python3 -B demo.py
 ```
 
-第一条命令检查跨窗恢复、历史改写、错案拒绝和增量补读。第二条给出每种方式发出的样例正文总字节数，便于跨机器复算。字节数与模型词元数分开报告。
+The demo writes six synthetic records followed by 1,000 unrelated inventory entries. Each tool call starts a fresh process in the same temporary data directory. It cleans up after itself.
 
-| 交付方式 | 同窗三轮合计，UTF-8 字节 | 换窗首轮，UTF-8 字节 |
-|---|---:|---:|
-| F　完整增量 | 16,713 | 14,961 |
-| S　保留用户话和助手末句 | 10,164 | 未测 |
-| X　按事项补回原文 | 11,358 | 9,606 |
+| Request | Expected result |
+| --- | --- |
+| Find “白狐” (White Fox) | Three records, including a later change from a water screen to a rock wall on East Stage. West Stage still uses fabric. |
+| Check the notice | Record 005 is waiting for confirmation. Record 004 remains available as history. |
+| Read preferences only | One preference, with no task details. |
 
-## 试一段会话
+The topics and alias are supplied in the fixture. This checks retrieval on those inputs. Natural language interpretation depends on the host assistant.
 
-```python
-from memory_cube import Archive, digest
+## Install in Codex
 
-doc = Archive("示例", (
-    "我：《图册》只处理副本。",
-    "你：可以校字。",
-    "我：《寄物柜》临时牌子写什么？",
-    "你：青竹。",
-))
-page, cursor = doc.deliver("甲", "继续《图册》")
-print(page)  # A、B
+Use a Codex version with local plugin marketplace support. Keep the extracted directory in a stable location. From its root run the following commands, or use the same commands from a clone of this repository.
 
-doc = doc.extend("我：《图册》撤回选择，等我再定。")
-page, cursor = doc.deliver("甲", "继续《图册》", cursor=cursor)
-print(page)  # E
-
-page, cursor = doc.deliver("甲", "《寄物柜》的牌子呢？", cursor=cursor)
-print(page)  # 补回先前未发的 C、D
-
-blob = doc.snapshot()
-expected = digest(blob)  # 实际交接时，另行保存可信摘要
-restored = Archive.restore(blob, expected, "示例")
-page, _ = restored.deliver("乙", "继续《图册》")
-print(page)  # A、B、E
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add h2-memory-cube@h2-local
+codex plugin list -m h2-local
 ```
 
-一轮由一条用户话和紧随其后的助手话组成。X 保留标题匹配的整轮和未标标题的用户轮，按原行号排序。一个问题可以含多个标题。需要已读内容时从完整快照重新读取，别把“发过”当作“对方必然记得”。只有确认交付后才保存新的 cursor。换窗或上下文被清空后请从空 cursor 开始。
+Open a fresh chat and select **记忆魔方** (Memory Cube). Restart Codex if the tools have not loaded. The bundled skill and interface are primarily in Chinese. You can ask in English.
 
-## 实验结果与限制
+1. **Save** — “Use Memory Cube to save these details in project Atlas. We planned to send the notice tonight. I have since put it on hold until I confirm. My style preference is to lead with the conclusion.”
+2. **Resume in a new chat** — “Use Memory Cube to resume Atlas. What’s waiting on me? Quote my last instruction about the notice.”
+3. **Take only the style** — “Use Memory Cube to read only the preferences from Atlas. Leave out the project details.”
 
-[实验记录](RESULTS.md)列出三轮接话、补读成本和失败案例。数据均为虚构。可在本地复现分组、材料和字节计量。读者回答由独立窗口实际生成，本仓库只发布汇总，不含任何聊天日志、账号信息、密钥或私有运行环境。
+Choose a distinct project name and use it again in new chats. A bare “continue” in an unbound chat cannot reliably select a project. The offline demo is temporary and does not populate your personal projects.
 
-- 每个档案最多 26 条单行记录，行号 A 到 Z。文本快照为明文，不要放入不宜分享的信息。
-- 依赖显式标题。省略标题、跨事项引用、同名歧义都可能导致多读或漏读。没有标题的查询会报错。记录选择不代表判断用户授权。
-- 本实验只覆盖文本，不支持附件、通用历史导入、自动长期记忆、跨平台迁移或宿主上下文清理。
-- 摘要校验要求另行持有可信的预期值。读者进度是本地状态，不应接受不可信输入。
+## How it works
 
-## 代码导航
+| Local MCP tool | Purpose |
+| --- | --- |
+| `h2_index` | Append selected text and status changes with an expected revision. A stale write is rejected unless it repeats an existing batch. |
+| `h2_read` | Read current summaries in resume, work, or preferences mode. Pending, withdrawn, and uncertain items come first. |
+| `h2_fetch` | Retrieve source text by ID, topic, alias, or substring. Follow the latest record ID and page through longer results. |
 
-| 文件 | 用途 |
-|---|---|
-| [memory_cube.py](memory_cube.py) | 追加记录、完整快照、读者进度、按标题交付 |
-| [scenarios.py](scenarios.py) | 八个虚构故事和三轮提问 |
-| [experiment.py](experiment.py) | 生成 88 份材料并复算字节数 |
-| [test_memory_cube.py](test_memory_cube.py) | 标准库单元测试 |
+Use a stable topic for revisions and distinct topics for different objects. The host chooses the fields and interprets the result. A waiting flag guides the assistant. The plugin has no power to send or block messages.
 
-[MIT License](LICENSE)
+## Data and limits
+
+- Records are **unencrypted local files** in `~/.local/share/h2-memory-cube/` by default. A project name refers to the same store across working directories for that OS user. Use separate names for unrelated work. Avoid secrets.
+- The server uses standard Python libraries and local stdio. Text passed back to Codex enters your conversation and is subject to the host’s data handling. Only explicitly saved material can be retrieved. No background chat capture, automatic context clearing, or cross-device sync.
+- The preview reads the journal locally and checks its hash chain. Each project is limited to 32 MiB of serialized data. Preferences mode filters tool output. Anyone with access to the files can read them.
+- To withdraw a decision, record a new version. To erase a project, explicitly name it and confirm deletion of all versions. Uninstalling the plugin leaves the data directory in place. Deletion does not remove external backups or old chat messages.
+
+## Source and tests
+
+[Plugin source](plugins/h2-memory-cube/) · [Chinese guide](README.zh-CN.md) · [Original v0.1.0 experiment](https://github.com/Nailonglaile158/h2-memory-cube/blob/main/EXPERIMENT.md)
+
+```sh
+python3 -B tests/test_cube.py
+```
+
+The repository also preserves the separate v0.1.0 retrieval experiment. Its byte counts measure that experiment only. No model accuracy or cost savings are guaranteed by this preview.

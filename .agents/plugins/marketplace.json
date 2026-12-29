@@ -1,0 +1,20 @@
+{
+  "name": "h2-local",
+  "interface": {
+    "displayName": "H2 本地插件"
+  },
+  "plugins": [
+    {
+      "name": "h2-memory-cube",
+      "source": {
+        "source": "local",
+        "path": "./plugins/h2-memory-cube"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

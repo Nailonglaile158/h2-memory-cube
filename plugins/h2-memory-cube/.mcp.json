@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "h2-cube": {
+      "command": "python3",
+      "args": [
+        "-B",
+        "-u",
+        "${PLUGIN_ROOT}/server/main.py"
+      ]
+    }
+  }
+}

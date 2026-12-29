@@ -1,0 +1,27 @@
+{
+  "name": "h2-memory-cube",
+  "version": "0.2.0",
+  "description": "保存项目决定与原话，换窗口接着做",
+  "author": {
+    "name": "H2"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "记忆魔方",
+    "shortDescription": "保存项目决定与原话，换窗口接着做",
+    "longDescription": "按项目在本机保存选定原文、状态和协作偏好。新窗口可只带偏好，或查看当前任务、等待事项和修改记录。实验版。",
+    "developerName": "H2",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#146B61",
+    "defaultPrompt": [
+      "把当前对话的目标、决定和待办存入记忆魔方。",
+      "用记忆魔方接续指定项目，先核对撤回和等待项。",
+      "只带上这个项目的协作偏好。"
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}
